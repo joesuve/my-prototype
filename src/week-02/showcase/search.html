@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Search | Short Film Archive</title>
+  <link rel="stylesheet" href="styles/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="wordmark" href="index.html">SHORT FILM ARCHIVE</a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="films.html">Films</a>
+        <a href="search.html">Search</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="film-collection" aria-labelledby="page-title">
+      <p class="page-eyebrow">FIND A FILM</p>
+      <h1 id="page-title">Search the archive</h1>
+
+      <form class="search-form" action="search.html" method="get">
+        <label for="film-search">Search by name, title, genre or topic</label>
+        <div class="search-controls">
+          <input id="film-search" name="q" type="search" value="place" placeholder="Try a title or topic">
+          <button type="submit">Search</button>
+        </div>
+      </form>
+
+      <section class="search-results" aria-labelledby="results-title">
+        <h2 id="results-title">Search results</h2>
+        <div class="film-grid">
+          <article class="film-card">
+            <a class="film-artwork film-artwork-link" href="film-detail.html" aria-label="View The Quiet Cartographer">
+              <span>Placeholder<br>Artwork</span>
+            </a>
+            <div class="film-copy">
+              <h3><a class="film-title-link" href="film-detail.html">The Quiet Cartographer</a></h3>
+              <p>12 min <span aria-hidden="true">·</span> Fiction</p>
+            </div>
+          </article>
+
+          <article class="film-card">
+            <a class="film-artwork film-artwork-link" href="film-detail.html" aria-label="View Borrowed Weather">
+              <span>Placeholder<br>Artwork</span>
+            </a>
+            <div class="film-copy">
+              <h3><a class="film-title-link" href="film-detail.html">Borrowed Weather</a></h3>
+              <p>18 min <span aria-hidden="true">·</span> Documentary</p>
+            </div>
+          </article>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Short Film Archive</span>
+      <span>Fictional archive for learning purposes</span>
+    </div>
+  </footer>
+</body>
+</html>
