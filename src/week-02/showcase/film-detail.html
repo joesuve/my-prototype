@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>The Quiet Cartographer | Short Film Archive</title>
   <link rel="stylesheet" href="styles/style.css">
+  <script type="module" src="js/archive-pages.js"></script>
 </head>
 <body>
   <header class="site-header">
@@ -43,6 +44,19 @@
         </div>
       </div>
     </article>
+
+    <section
+      class="related-section"
+      aria-labelledby="related-title">
+      <h2 id="related-title">Related films</h2>
+      <p class="collection-status" data-film-status role="status">Finding related films...</p>
+      <div
+        class="film-grid film-grid--related"
+        data-film-grid
+        data-film-view="related"
+        data-film-id="film-001">
+      </div>
+    </section>
   </main>
 
   <footer class="site-footer">

@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Short Film Archive</title>
   <link rel="stylesheet" href="styles/style.css">
+  <script type="module" src="js/archive-pages.js"></script>
 </head>
 <body>
   <header class="site-header">
@@ -20,28 +21,8 @@
   <main>
     <section class="film-collection" aria-labelledby="page-title">
       <h1 id="page-title">New Arrivals</h1>
-
-      <div class="film-grid">
-        <article class="film-card">
-          <div class="film-artwork" aria-label="Placeholder artwork">
-            <span>Placeholder<br>Artwork</span>
-          </div>
-          <div class="film-copy">
-            <h2>Film title</h2>
-            <p>12 min <span aria-hidden="true">·</span> Fiction</p>
-          </div>
-        </article>
-
-        <article class="film-card">
-          <div class="film-artwork" aria-label="Placeholder artwork">
-            <span>Placeholder<br>Artwork</span>
-          </div>
-          <div class="film-copy">
-            <h2>Film title</h2>
-            <p>18 min <span aria-hidden="true">·</span> Documentary</p>
-          </div>
-        </article>
-      </div>
+      <p class="collection-status" data-film-status role="status">Loading new arrivals...</p>
+      <div class="arrival-grid" data-film-grid data-film-view="arrivals"></div>
     </section>
   </main>
 

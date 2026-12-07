@@ -1,0 +1,288 @@
+import { createFilmCard } from "./film-card.js";
+
+const archiveDirectory = "../../../datasets/fictional-film-archive/";
+const stageThreeDirectory = `${archiveDirectory}stage-3-connected-archive/`;
+const filmsUrl = `${stageThreeDirectory}films.json`;
+const filmGrid = document.querySelector("[data-film-grid]");
+const filmStatus = document.querySelector("[data-film-status]");
+
+if (filmGrid && filmStatus) {
+  loadFilms();
+}
+
+async function loadFilms() {
+  try {
+    filmStatus.textContent = "";
+    filmStatus.hidden = true;
+
+    const films = await loadArray(filmsUrl, "film archive");
+    const filmsWithArtwork = films
+      .filter(film => typeof film.poster === "string" && film.poster.length > 0)
+      .sort((first, second) => {
+        return (second.published || "").localeCompare(first.published || "");
+      });
+
+    switch (filmGrid.dataset.filmView) {
+      case "arrivals":
+        showArrivals(filmsWithArtwork);
+        break;
+      case "archive":
+        showFilmList(filmsWithArtwork);
+        break;
+      case "search":
+        showSearchResults(filmsWithArtwork);
+        break;
+      case "related":
+        await showRelatedFilms(films, filmsWithArtwork);
+        break;
+      default:
+        throw new Error("This page has an unknown film view.");
+    }
+
+  } catch (error) {
+    filmStatus.textContent = `Unable to show films. ${error.message}`;
+    filmStatus.hidden = false;
+  }
+}
+
+async function loadArray(url, name) {
+  const response = await fetch(url);
+
+  if (!response.ok) {
+    throw new Error(`Could not load ${name} (${response.status}).`);
+  }
+
+  const records = await response.json();
+
+  if (!Array.isArray(records)) {
+    throw new Error(`The ${name} data has an unexpected format.`);
+  }
+
+  return records;
+}
+
+function showArrivals(films) {
+  const arrivals = films.slice(0, 2);
+  renderCards(arrivals, "arrival");
+
+  if (arrivals.length === 0) {
+    filmStatus.textContent = "No new arrivals with poster artwork are available.";
+    filmStatus.hidden = false;
+  }
+}
+
+function showFilmList(films) {
+  renderCards(films);
+  setFilmCount(`${films.length} films with artwork`);
+}
+
+function showSearchResults(films) {
+  const searchInput = document.querySelector("#film-search");
+  const query = new URLSearchParams(window.location.search).get("q")
+    ?? searchInput?.value.trim()
+    ?? "";
+  const normalizedQuery = query.toLocaleLowerCase();
+
+  if (searchInput) {
+    searchInput.value = query;
+  }
+
+  const results = normalizedQuery
+    ? films.filter(film => getSearchableText(film).includes(normalizedQuery))
+    : [];
+
+  renderCards(results);
+  setFilmCount(`${results.length} results`);
+
+  if (results.length === 0) {
+    filmStatus.textContent = normalizedQuery
+      ? `No films found for “${query}”. Try another search.`
+      : "Enter a search term to find films.";
+    filmStatus.hidden = false;
+  }
+}
+
+function getSearchableText(film) {
+  return [
+    film.title,
+    film.synopsis,
+    film.form,
+    film.genres,
+    film.themes,
+    film.techniques,
+    film.country,
+    film.filmingCountry,
+    film.storyLocation,
+    film.shootingFormat
+  ]
+    .flat()
+    .filter(Boolean)
+    .join(" ")
+    .toLocaleLowerCase();
+}
+
+async function showRelatedFilms(films, filmsWithArtwork) {
+  const currentFilmId = filmGrid.dataset.filmId;
+  const currentFilm = films.find(film => film.id === currentFilmId);
+
+  if (!currentFilm) {
+    throw new Error("The film for this related-films rail was not found.");
+  }
+
+  const relationships = await loadRelationships();
+  const relatedFilms = filmsWithArtwork
+    .filter(film => film.id !== currentFilm.id)
+    .map(film => ({
+      film,
+      reasons: getMatchReasons(currentFilm, film, relationships)
+    }))
+    .filter(match => match.reasons.length > 0)
+    .sort((first, second) => {
+      return second.reasons.length - first.reasons.length
+        || (second.film.published || "").localeCompare(first.film.published || "");
+    })
+    .slice(0, 3);
+
+  const cards = relatedFilms.map(({ film, reasons }) => ({
+    film,
+    options: { context: "related", matchReasons: reasons.slice(0, 3) }
+  }));
+  renderCards(cards);
+
+  if (relatedFilms.length === 0) {
+    filmStatus.textContent = "No related films with poster artwork were found.";
+    filmStatus.hidden = false;
+  }
+}
+
+async function loadRelationships() {
+  const paths = [
+    "film-taxonomy.json",
+    "credits.json",
+    "people.json",
+    "companies.json",
+    "honours.json",
+    "festivals.json",
+    "awards.json"
+  ];
+  const records = await Promise.all(
+    paths.map(path => loadArray(`${stageThreeDirectory}${path}`, path))
+  );
+
+  return {
+    taxonomyByFilm: groupBy(records[0], "filmId"),
+    creditsByFilm: groupBy(records[1], "filmId"),
+    peopleById: new Map(records[2].map(person => [person.id, person])),
+    companiesById: new Map(records[3].map(company => [company.id, company])),
+    honoursByFilm: groupBy(records[4], "filmId"),
+    festivalsById: new Map(records[5].map(festival => [festival.id, festival])),
+    awardsById: new Map(records[6].map(award => [award.id, award]))
+  };
+}
+
+function groupBy(records, key) {
+  return records.reduce((groups, record) => {
+    const recordsForKey = groups.get(record[key]) || [];
+    recordsForKey.push(record);
+    groups.set(record[key], recordsForKey);
+    return groups;
+  }, new Map());
+}
+
+function getMatchReasons(currentFilm, candidate, relationships) {
+  const reasons = new Set();
+  const currentTaxonomy = relationships.taxonomyByFilm.get(currentFilm.id) || [];
+  const candidateTaxonomy = relationships.taxonomyByFilm.get(candidate.id) || [];
+  const candidateTerms = new Set(
+    candidateTaxonomy.map(item => `${item.taxonomy}:${item.term}`)
+  );
+
+  currentTaxonomy.forEach(item => {
+    if (candidateTerms.has(`${item.taxonomy}:${item.term}`)) {
+      reasons.add(`Shared ${humanize(item.taxonomy)}: ${item.term}`);
+    }
+  });
+
+  const currentCredits = relationships.creditsByFilm.get(currentFilm.id) || [];
+  const candidatePeople = new Set(
+    (relationships.creditsByFilm.get(candidate.id) || []).map(credit => credit.personId)
+  );
+
+  currentCredits.forEach(credit => {
+    if (!candidatePeople.has(credit.personId)) {
+      return;
+    }
+
+    const person = relationships.peopleById.get(credit.personId);
+    if (person) {
+      reasons.add(`Shared collaborator: ${person.name}`);
+    }
+  });
+
+  const candidateCompanies = new Set(candidate.companyIds || []);
+  (currentFilm.companyIds || []).forEach(companyId => {
+    if (candidateCompanies.has(companyId)) {
+      const company = relationships.companiesById.get(companyId);
+      if (company) {
+        reasons.add(`Same company: ${company.name}`);
+      }
+    }
+  });
+
+  const candidateHonours = relationships.honoursByFilm.get(candidate.id) || [];
+  const candidateBodies = new Set(
+    candidateHonours.map(honour => `${honour.bodyType}:${honour.bodyId}`)
+  );
+
+  (relationships.honoursByFilm.get(currentFilm.id) || []).forEach(honour => {
+    if (!candidateBodies.has(`${honour.bodyType}:${honour.bodyId}`)) {
+      return;
+    }
+
+    const bodyMap = honour.bodyType === "Festival"
+      ? relationships.festivalsById
+      : relationships.awardsById;
+    const body = bodyMap.get(honour.bodyId);
+
+    if (body) {
+      reasons.add(`Same ${honour.bodyType.toLocaleLowerCase()}: ${body.name}`);
+    }
+  });
+
+  return [...reasons]
+    .sort((first, second) => getReasonPriority(first) - getReasonPriority(second));
+}
+
+function getReasonPriority(reason) {
+  if (reason.startsWith("Shared collaborator:")) return 0;
+  if (reason.startsWith("Shared theme:")) return 1;
+  if (reason.startsWith("Shared genre:")) return 2;
+  if (reason.startsWith("Shared technique:")) return 3;
+  if (reason.startsWith("Shared form:")) return 4;
+  if (reason.startsWith("Same company:")) return 5;
+  if (reason.startsWith("Same festival:") || reason.startsWith("Same award:")) return 6;
+  return 7;
+}
+
+function humanize(value) {
+  return value.replace(/([a-z])([A-Z])/g, "$1 $2").toLocaleLowerCase();
+}
+
+function renderCards(filmsOrCards, context = "default") {
+  const fragment = document.createDocumentFragment();
+
+  filmsOrCards.forEach(item => {
+    const film = item.film || item;
+    const options = item.options || { context };
+    fragment.appendChild(createFilmCard(film, options));
+  });
+
+  filmGrid.replaceChildren(fragment);
+}
+
+function setFilmCount(message) {
+  const filmCount = document.querySelector("[data-film-count]");
+  if (filmCount) {
+    filmCount.textContent = message;
+  }
+}

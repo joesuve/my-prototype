@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Search | Short Film Archive</title>
   <link rel="stylesheet" href="styles/style.css">
+  <script type="module" src="js/archive-pages.js"></script>
 </head>
 <body>
   <header class="site-header">
@@ -32,27 +33,9 @@
 
       <section class="search-results" aria-labelledby="results-title">
         <h2 id="results-title">Search results</h2>
-        <div class="film-grid">
-          <article class="film-card">
-            <a class="film-artwork film-artwork-link" href="film-detail.html" aria-label="View The Quiet Cartographer">
-              <span>Placeholder<br>Artwork</span>
-            </a>
-            <div class="film-copy">
-              <h3><a class="film-title-link" href="film-detail.html">The Quiet Cartographer</a></h3>
-              <p>12 min <span aria-hidden="true">·</span> Fiction</p>
-            </div>
-          </article>
-
-          <article class="film-card">
-            <a class="film-artwork film-artwork-link" href="film-detail.html" aria-label="View Borrowed Weather">
-              <span>Placeholder<br>Artwork</span>
-            </a>
-            <div class="film-copy">
-              <h3><a class="film-title-link" href="film-detail.html">Borrowed Weather</a></h3>
-              <p>18 min <span aria-hidden="true">·</span> Documentary</p>
-            </div>
-          </article>
-        </div>
+        <p class="archive-count" data-film-count aria-live="polite">Loading results...</p>
+        <p class="collection-status" data-film-status role="status">Searching films...</p>
+        <div class="film-grid" data-film-grid data-film-view="search"></div>
       </section>
     </section>
   </main>

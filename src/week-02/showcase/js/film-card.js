@@ -1,0 +1,90 @@
+const posterDirectory = "../../../datasets/fictional-film-archive/";
+
+export function createFilmCard(film, options = {}) {
+  const { context = "default", matchReasons = [], watched = false } = options;
+  const card = document.createElement("article");
+  card.className = context === "arrival"
+    ? "film-card arrival-card"
+    : "film-card";
+
+  const poster = document.createElement("img");
+  poster.className = context === "arrival"
+    ? "film-poster arrival-poster"
+    : "film-poster";
+  poster.src = `${posterDirectory}${film.poster}`;
+  poster.alt = film.posterAlt || `Poster artwork for ${film.title}`;
+  card.appendChild(poster);
+
+  const copy = document.createElement("div");
+  copy.className = context === "arrival"
+    ? "film-copy arrival-copy"
+    : "film-copy";
+
+  const title = document.createElement("h2");
+  title.textContent = film.title;
+  copy.appendChild(title);
+
+  const metadata = [
+    formatRuntime(film.runtimeSeconds),
+    film.year,
+    film.form,
+    ...(film.genres || [])
+  ].filter(Boolean);
+  const metadataLine = document.createElement("p");
+  metadataLine.textContent = metadata.join(" · ");
+  copy.appendChild(metadataLine);
+
+  if (film.published) {
+    const published = document.createElement("p");
+    published.className = "film-published";
+    published.textContent = `Published ${formatPublishedDate(film.published)}`;
+    copy.appendChild(published);
+  }
+
+  if (matchReasons.length > 0) {
+    const reasons = document.createElement("ul");
+    reasons.className = "film-match-reasons";
+
+    matchReasons.forEach(reason => {
+      const item = document.createElement("li");
+      item.textContent = reason;
+      reasons.appendChild(item);
+    });
+
+    copy.appendChild(reasons);
+  }
+
+  if (watched) {
+    const indicator = document.createElement("span");
+    indicator.className = "watched-indicator";
+    indicator.textContent = "Watched";
+    copy.appendChild(indicator);
+  }
+
+  card.appendChild(copy);
+  return card;
+}
+
+function formatRuntime(runtimeSeconds) {
+  if (!Number.isFinite(runtimeSeconds)) {
+    return "Runtime unavailable";
+  }
+
+  const minutes = Math.floor(runtimeSeconds / 60);
+  const seconds = runtimeSeconds % 60;
+  return `${minutes} min ${seconds} sec`;
+}
+
+function formatPublishedDate(published) {
+  const date = new Date(`${published}T00:00:00`);
+
+  if (Number.isNaN(date.getTime())) {
+    return published;
+  }
+
+  return new Intl.DateTimeFormat("en", {
+    month: "short",
+    day: "numeric",
+    year: "numeric"
+  }).format(date);
+}
