@@ -8,6 +8,9 @@ New Arrival cards link to `film-detail.html` with the selected film ID. The
 detail page loads that film's archive data and related-film rail; opening the
 detail page without an ID continues to show The Quiet Cartographer.
 
+The Films page has a Home › Films breadcrumb, genre filters, and catalogue
+cards that link to the selected film's detail page.
+
 Both pages load Stage 3 film data from
 `datasets/fictional-film-archive/stage-3-connected-archive/films.json` using
 `js/archive-pages.js`. Film cards are rendered by the shared

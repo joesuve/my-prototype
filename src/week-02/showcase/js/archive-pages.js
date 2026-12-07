@@ -129,7 +129,43 @@ function showFilmDetails(films) {
 }
 
 function showFilmList(films) {
-  renderCards(films);
+  const filterContainer = document.querySelector("[data-film-filters]");
+
+  if (!filterContainer) {
+    throw new Error("The Films page is missing its genre filters.");
+  }
+
+  const genres = [...new Set(films.flatMap(film => film.genres || []))]
+    .sort((first, second) => first.localeCompare(second));
+  const filterButtons = new Map();
+  filterContainer.replaceChildren();
+
+  [null, ...genres].forEach(genre => {
+    const button = document.createElement("button");
+    button.className = "filter-chip";
+    button.type = "button";
+    button.textContent = genre || "All";
+    button.setAttribute("aria-pressed", String(genre === null));
+    button.addEventListener("click", () => {
+      filterButtons.forEach((filterButton, filterGenre) => {
+        filterButton.setAttribute("aria-pressed", String(filterGenre === genre));
+      });
+
+      const filteredFilms = genre
+        ? films.filter(film => (film.genres || []).includes(genre))
+        : films;
+
+      renderCards(filteredFilms, "archive");
+      setFilmCount(genre
+        ? `${filteredFilms.length} ${genre} films`
+        : `${films.length} films with artwork`);
+    });
+
+    filterButtons.set(genre, button);
+    filterContainer.appendChild(button);
+  });
+
+  renderCards(films, "archive");
   setFilmCount(`${films.length} films with artwork`);
 }
 

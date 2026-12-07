@@ -20,8 +20,20 @@
 
   <main>
     <section class="film-collection" aria-labelledby="page-title">
+      <nav class="breadcrumbs" aria-label="Breadcrumb">
+        <ol>
+          <li><a href="index.html">Home</a></li>
+          <li aria-current="page">Films</li>
+        </ol>
+      </nav>
       <p class="page-eyebrow">THE ARCHIVE</p>
       <h1 id="page-title">Films</h1>
+      <div
+        class="genre-filters"
+        data-film-filters
+        role="group"
+        aria-label="Filter films by genre">
+      </div>
       <p class="archive-count" data-film-count aria-live="polite">Loading archive...</p>
       <p class="collection-status" data-film-status role="status">Loading films...</p>
       <div class="film-grid film-grid--archive" data-film-grid data-film-view="archive"></div>

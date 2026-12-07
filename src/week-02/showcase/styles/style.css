@@ -224,6 +224,81 @@ main {
   font-size: 13px;
 }
 
+.breadcrumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  margin: 0 0 20px;
+  color: var(--muted);
+  font-size: 12px;
+  list-style: none;
+}
+
+.breadcrumbs li + li::before {
+  content: "›";
+  margin-right: 8px;
+  color: var(--muted);
+}
+
+.breadcrumbs a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.breadcrumbs a:hover {
+  color: var(--text);
+}
+
+.breadcrumbs a:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.genre-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 24px;
+}
+
+.filter-chip {
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.filter-chip[aria-pressed="true"] {
+  border-color: var(--dark);
+  background: var(--dark);
+  color: #ffffff;
+}
+
+.filter-chip:hover:not([aria-pressed="true"]) {
+  border-color: var(--text);
+}
+
+.filter-chip:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.film-card-link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.film-card-link:hover .film-copy h2,
+.film-card-link:focus-visible .film-copy h2 {
+  color: var(--accent);
+}
+
 .film-artwork-link {
   text-decoration: none;
 }

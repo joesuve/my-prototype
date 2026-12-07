@@ -7,12 +7,15 @@ export function createFilmCard(film, options = {}) {
     ? "film-card arrival-card"
     : "film-card";
 
-  const content = context === "arrival"
+  const hasDetailsLink = context === "arrival" || context === "archive";
+  const content = hasDetailsLink
     ? document.createElement("a")
     : card;
 
-  if (context === "arrival") {
-    content.className = "arrival-card-link";
+  if (hasDetailsLink) {
+    content.className = context === "arrival"
+      ? "arrival-card-link"
+      : "film-card-link";
     content.href = `film-detail.html?filmId=${encodeURIComponent(film.id)}`;
     content.setAttribute("aria-label", `View details for ${film.title}`);
   }
@@ -73,7 +76,7 @@ export function createFilmCard(film, options = {}) {
 
   content.appendChild(copy);
 
-  if (context === "arrival") {
+  if (hasDetailsLink) {
     card.appendChild(content);
   }
 
