@@ -1,21 +1,31 @@
-import { createFilmCard } from "./film-card.js";
+import { createFilmCard, formatRuntime } from "./film-card.js";
 
 const archiveDirectory = "../../../datasets/fictional-film-archive/";
 const stageThreeDirectory = `${archiveDirectory}stage-3-connected-archive/`;
 const filmsUrl = `${stageThreeDirectory}films.json`;
 const filmGrid = document.querySelector("[data-film-grid]");
 const filmStatus = document.querySelector("[data-film-status]");
+const filmDetail = document.querySelector("[data-film-detail]");
+const detailStatus = document.querySelector("[data-detail-status]");
 
 if (filmGrid && filmStatus) {
   loadFilms();
 }
 
 async function loadFilms() {
+  let detailsLoaded = false;
+
   try {
     filmStatus.textContent = "";
     filmStatus.hidden = true;
 
     const films = await loadArray(filmsUrl, "film archive");
+    if (filmDetail) {
+      const currentFilm = showFilmDetails(films);
+      filmGrid.dataset.filmId = currentFilm.id;
+      detailsLoaded = true;
+    }
+
     const filmsWithArtwork = films
       .filter(film => typeof film.poster === "string" && film.poster.length > 0)
       .sort((first, second) => {
@@ -40,8 +50,13 @@ async function loadFilms() {
     }
 
   } catch (error) {
-    filmStatus.textContent = `Unable to show films. ${error.message}`;
-    filmStatus.hidden = false;
+    if (filmDetail && !detailsLoaded && detailStatus) {
+      detailStatus.textContent = `Unable to show film details. ${error.message}`;
+      detailStatus.hidden = false;
+    } else {
+      filmStatus.textContent = `Unable to show films. ${error.message}`;
+      filmStatus.hidden = false;
+    }
   }
 }
 
@@ -69,6 +84,48 @@ function showArrivals(films) {
     filmStatus.textContent = "No new arrivals with poster artwork are available.";
     filmStatus.hidden = false;
   }
+}
+
+function showFilmDetails(films) {
+  const filmId = new URLSearchParams(window.location.search).get("filmId")
+    || filmDetail.dataset.filmId;
+  const film = films.find(record => record.id === filmId);
+
+  if (!film) {
+    throw new Error("The requested film was not found in the archive.");
+  }
+
+  if (typeof film.poster !== "string" || film.poster.length === 0) {
+    throw new Error("The requested film does not have poster artwork.");
+  }
+
+  document.title = `${film.title} | Short Film Archive`;
+  filmDetail.querySelector("[data-film-title]").textContent = film.title;
+  filmDetail.querySelector("[data-film-eyebrow]").textContent = [
+    film.year,
+    film.form
+  ].filter(Boolean).join(" · ").toLocaleUpperCase();
+  filmDetail.querySelector("[data-film-synopsis]").textContent =
+    film.synopsis || "Synopsis unavailable.";
+
+  const poster = filmDetail.querySelector("[data-film-poster]");
+  poster.src = `${archiveDirectory}${film.poster}`;
+  poster.alt = film.posterAlt || `Poster artwork for ${film.title}`;
+
+  filmDetail.querySelector("[data-film-form]").textContent = film.form || "Not listed";
+  filmDetail.querySelector("[data-film-genres]").textContent =
+    film.genres?.join(", ") || "Not listed";
+  filmDetail.querySelector("[data-film-year]").textContent =
+    film.year?.toString() || "Not listed";
+  filmDetail.querySelector("[data-film-runtime]").textContent =
+    formatRuntime(film.runtimeSeconds);
+
+  if (detailStatus) {
+    detailStatus.textContent = "";
+    detailStatus.hidden = true;
+  }
+
+  return film;
 }
 
 function showFilmList(films) {

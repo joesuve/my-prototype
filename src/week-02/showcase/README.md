@@ -4,6 +4,10 @@ The homepage shows the two most recently published archive films with poster
 artwork. The Films page lists every archive film that has poster artwork,
 ordered newest first.
 
+New Arrival cards link to `film-detail.html` with the selected film ID. The
+detail page loads that film's archive data and related-film rail; opening the
+detail page without an ID continues to show The Quiet Cartographer.
+
 Both pages load Stage 3 film data from
 `datasets/fictional-film-archive/stage-3-connected-archive/films.json` using
 `js/archive-pages.js`. Film cards are rendered by the shared

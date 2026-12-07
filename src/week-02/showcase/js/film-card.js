@@ -7,13 +7,23 @@ export function createFilmCard(film, options = {}) {
     ? "film-card arrival-card"
     : "film-card";
 
+  const content = context === "arrival"
+    ? document.createElement("a")
+    : card;
+
+  if (context === "arrival") {
+    content.className = "arrival-card-link";
+    content.href = `film-detail.html?filmId=${encodeURIComponent(film.id)}`;
+    content.setAttribute("aria-label", `View details for ${film.title}`);
+  }
+
   const poster = document.createElement("img");
   poster.className = context === "arrival"
     ? "film-poster arrival-poster"
     : "film-poster";
   poster.src = `${posterDirectory}${film.poster}`;
   poster.alt = film.posterAlt || `Poster artwork for ${film.title}`;
-  card.appendChild(poster);
+  content.appendChild(poster);
 
   const copy = document.createElement("div");
   copy.className = context === "arrival"
@@ -61,11 +71,16 @@ export function createFilmCard(film, options = {}) {
     copy.appendChild(indicator);
   }
 
-  card.appendChild(copy);
+  content.appendChild(copy);
+
+  if (context === "arrival") {
+    card.appendChild(content);
+  }
+
   return card;
 }
 
-function formatRuntime(runtimeSeconds) {
+export function formatRuntime(runtimeSeconds) {
   if (!Number.isFinite(runtimeSeconds)) {
     return "Runtime unavailable";
   }

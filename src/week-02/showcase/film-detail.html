@@ -19,26 +19,35 @@
   </header>
 
   <main>
-    <article class="film-detail" aria-labelledby="page-title">
+    <article
+      class="film-detail"
+      data-film-detail
+      data-film-id="film-001"
+      aria-labelledby="page-title">
       <a class="back-link" href="films.html">← Back to films</a>
+      <p class="collection-status" data-detail-status role="status">Loading film details...</p>
       <div class="film-detail-layout">
-        <div class="film-artwork film-detail-artwork" role="img" aria-label="Placeholder artwork for The Quiet Cartographer">
-          <span>Placeholder<br>Artwork</span>
-        </div>
+        <img class="film-detail-poster" data-film-poster alt="">
         <div class="film-detail-copy">
-          <p class="page-eyebrow">FICTION · 12 MINUTES</p>
-          <h1 id="page-title">The Quiet Cartographer</h1>
-          <p class="film-summary">
-            A mapmaker records disappearing paths along a changing coastline.
-          </p>
+          <p class="page-eyebrow" data-film-eyebrow></p>
+          <h1 id="page-title" data-film-title>Loading film details...</h1>
+          <p class="film-summary" data-film-synopsis></p>
           <dl class="film-facts">
             <div>
-              <dt>Genre</dt>
-              <dd>Fiction</dd>
+              <dt>Form</dt>
+              <dd data-film-form></dd>
+            </div>
+            <div>
+              <dt>Genres</dt>
+              <dd data-film-genres></dd>
+            </div>
+            <div>
+              <dt>Year</dt>
+              <dd data-film-year></dd>
             </div>
             <div>
               <dt>Runtime</dt>
-              <dd>12 minutes</dd>
+              <dd data-film-runtime></dd>
             </div>
           </dl>
         </div>
@@ -53,8 +62,7 @@
       <div
         class="film-grid film-grid--related"
         data-film-grid
-        data-film-view="related"
-        data-film-id="film-001">
+        data-film-view="related">
       </div>
     </section>
   </main>
