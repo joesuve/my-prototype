@@ -394,7 +394,7 @@ function showRelatedFilms(films, filmsWithArtwork, relationships) {
   }
 
   const relatedFilms = findRelatedFilms([currentFilm], filmsWithArtwork, relationships)
-    .slice(0, 3);
+    .slice(0, 4);
   const watchedFilmIds = new Set(
     readWatchHistory().map(record => record.filmId)
   );
