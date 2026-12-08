@@ -1,8 +1,12 @@
 # Short Film Archive Showcase
 
 The homepage shows the two most recently published archive films with poster
-artwork. The Films page lists every archive film that has poster artwork,
-ordered newest first.
+artwork. The Films page lists every archive film, ordered newest first, and
+uses a placeholder cover when poster artwork is missing.
+
+Posterless films also use the placeholder in Search, related cards, and detail
+pages; New Arrivals remain limited to films with artwork. An empty genre filter
+directs visitors to All, and an empty related-films rail links back to Films.
 
 New Arrival cards link to `film-detail.html` with the selected film ID. The
 detail page loads that film's archive data and related-film rail; opening the

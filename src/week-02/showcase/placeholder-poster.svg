@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900">
+  <rect width="600" height="900" fill="#252522"/>
+  <rect x="28" y="28" width="544" height="844" fill="#ded7c9"/>
+  <path d="M28 544 224 340l130 132 94-86 124 120v336H28z" fill="#425148"/>
+  <circle cx="414" cy="252" r="74" fill="#bd8359"/>
+  <path d="M28 670 184 528l172 174 104-102 112 108v164H28z" fill="#283a34"/>
+  <text x="58" y="786" fill="#fff" font-family="Georgia, serif" font-size="31">ARTWORK</text>
+  <text x="58" y="828" fill="#fff" font-family="Arial, sans-serif" font-size="18" letter-spacing="3">UNAVAILABLE</text>
+</svg>

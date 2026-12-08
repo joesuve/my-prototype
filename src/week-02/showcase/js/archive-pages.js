@@ -1,4 +1,8 @@
-import { createFilmCard, formatRuntime } from "./film-card.js";
+import {
+  createFilmCard,
+  formatRuntime,
+  placeholderPosterUrl
+} from "./film-card.js";
 
 const archiveDirectory = "../../../datasets/fictional-film-archive/";
 const stageThreeDirectory = `${archiveDirectory}stage-3-connected-archive/`;
@@ -30,24 +34,25 @@ async function loadFilms() {
       detailsLoaded = true;
     }
 
-    const filmsWithArtwork = films
-      .filter(film => typeof film.poster === "string" && film.poster.length > 0)
-      .sort((first, second) => {
-        return (second.published || "").localeCompare(first.published || "");
-      });
+    const sortedFilms = [...films].sort((first, second) => {
+      return (second.published || "").localeCompare(first.published || "");
+    });
+    const filmsWithArtwork = sortedFilms.filter(film => {
+      return typeof film.poster === "string" && film.poster.trim().length > 0;
+    });
 
     switch (filmGrid.dataset.filmView) {
       case "arrivals":
         showArrivals(filmsWithArtwork);
         break;
       case "archive":
-        showFilmList(filmsWithArtwork);
+        showFilmList(sortedFilms);
         break;
       case "search":
-        await showSearchResults(filmsWithArtwork);
+        await showSearchResults(sortedFilms);
         break;
       case "related":
-        showRelatedFilms(films, filmsWithArtwork, relationships);
+        showRelatedFilms(films, sortedFilms, relationships);
         break;
       default:
         throw new Error("This page has an unknown film view.");
@@ -99,10 +104,6 @@ function showFilmDetails(films, relationships) {
     throw new Error("The requested film was not found in the archive.");
   }
 
-  if (typeof film.poster !== "string" || film.poster.length === 0) {
-    throw new Error("The requested film does not have poster artwork.");
-  }
-
   document.title = `${film.title} | Short Film Archive`;
   filmDetail.querySelector("[data-film-breadcrumb]").textContent = film.title;
   filmDetail.querySelector("[data-film-title]").textContent = film.title;
@@ -114,8 +115,17 @@ function showFilmDetails(films, relationships) {
     film.synopsis || "Synopsis unavailable.";
 
   const poster = filmDetail.querySelector("[data-film-poster]");
-  poster.src = `${archiveDirectory}${film.poster}`;
-  poster.alt = film.posterAlt || `Poster artwork for ${film.title}`;
+  const hasPoster = typeof film.poster === "string" && film.poster.trim().length > 0;
+  poster.alt = hasPoster
+    ? film.posterAlt || `Poster artwork for ${film.title}`
+    : `Poster artwork unavailable for ${film.title}`;
+  poster.addEventListener("error", () => {
+    poster.alt = `Poster artwork unavailable for ${film.title}`;
+    poster.src = placeholderPosterUrl;
+  }, { once: true });
+  poster.src = hasPoster
+    ? `${archiveDirectory}${film.poster}`
+    : placeholderPosterUrl;
 
   filmDetail.querySelector("[data-film-form]").textContent = film.form || "Not listed";
   filmDetail.querySelector("[data-film-genres]").textContent =
@@ -282,6 +292,20 @@ function showFilmList(films) {
 
     renderCards(cards);
   };
+  const renderGenre = genre => {
+    const filteredFilms = genre
+      ? films.filter(film => (film.genres || []).includes(genre))
+      : films;
+
+    renderArchiveCards(filteredFilms);
+    filmStatus.textContent = filteredFilms.length === 0
+      ? "No films in this topic. Choose All to browse the full catalogue."
+      : "";
+    filmStatus.hidden = filteredFilms.length > 0;
+    setFilmCount(genre
+      ? `${filteredFilms.length} ${genre} films`
+      : `${films.length} films`);
+  };
   const genres = [...new Set(films.flatMap(film => film.genres || []))]
     .sort((first, second) => first.localeCompare(second));
   const filterButtons = new Map();
@@ -298,22 +322,14 @@ function showFilmList(films) {
         filterButton.setAttribute("aria-pressed", String(filterGenre === genre));
       });
 
-      const filteredFilms = genre
-        ? films.filter(film => (film.genres || []).includes(genre))
-        : films;
-
-      renderArchiveCards(filteredFilms);
-      setFilmCount(genre
-        ? `${filteredFilms.length} ${genre} films`
-        : `${films.length} films with artwork`);
+      renderGenre(genre);
     });
 
     filterButtons.set(genre, button);
     filterContainer.appendChild(button);
   });
 
-  renderArchiveCards(films);
-  setFilmCount(`${films.length} films with artwork`);
+  renderGenre(null);
 }
 
 async function showSearchResults(films) {
@@ -385,7 +401,7 @@ async function showSearchResults(films) {
   }
 }
 
-function showRelatedFilms(films, filmsWithArtwork, relationships) {
+function showRelatedFilms(films, candidates, relationships) {
   const currentFilmId = filmGrid.dataset.filmId;
   const currentFilm = films.find(film => film.id === currentFilmId);
 
@@ -393,7 +409,7 @@ function showRelatedFilms(films, filmsWithArtwork, relationships) {
     throw new Error("The film for this related-films rail was not found.");
   }
 
-  const relatedFilms = findRelatedFilms([currentFilm], filmsWithArtwork, relationships)
+  const relatedFilms = findRelatedFilms([currentFilm], candidates, relationships)
     .slice(0, 4);
   const watchedFilmIds = new Set(
     readWatchHistory().map(record => record.filmId)
@@ -408,10 +424,12 @@ function showRelatedFilms(films, filmsWithArtwork, relationships) {
     }
   }));
   renderCards(cards);
+  const relatedEmpty = document.querySelector("[data-related-films-empty]");
+  relatedEmpty.hidden = relatedFilms.length > 0;
 
   if (relatedFilms.length === 0) {
-    filmStatus.textContent = "No related films with poster artwork were found.";
-    filmStatus.hidden = false;
+    filmStatus.textContent = "";
+    filmStatus.hidden = true;
   }
 }
 

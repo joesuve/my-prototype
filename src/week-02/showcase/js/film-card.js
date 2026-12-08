@@ -1,4 +1,5 @@
 const posterDirectory = "../../../datasets/fictional-film-archive/";
+export const placeholderPosterUrl = "placeholder-poster.svg";
 
 export function createFilmCard(film, options = {}) {
   const { context = "default", matchReasons = [], watched = false } = options;
@@ -24,8 +25,17 @@ export function createFilmCard(film, options = {}) {
   poster.className = context === "arrival"
     ? "film-poster arrival-poster"
     : "film-poster";
-  poster.src = `${posterDirectory}${film.poster}`;
-  poster.alt = film.posterAlt || `Poster artwork for ${film.title}`;
+  const hasPoster = typeof film.poster === "string" && film.poster.trim().length > 0;
+  poster.alt = hasPoster
+    ? film.posterAlt || `Poster artwork for ${film.title}`
+    : `Poster artwork unavailable for ${film.title}`;
+  poster.addEventListener("error", () => {
+    poster.alt = `Poster artwork unavailable for ${film.title}`;
+    poster.src = placeholderPosterUrl;
+  }, { once: true });
+  poster.src = hasPoster
+    ? `${posterDirectory}${film.poster}`
+    : placeholderPosterUrl;
   content.appendChild(poster);
 
   const copy = document.createElement("div");
