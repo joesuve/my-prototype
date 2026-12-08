@@ -3,6 +3,7 @@ import { createFilmCard, formatRuntime } from "./film-card.js";
 const archiveDirectory = "../../../datasets/fictional-film-archive/";
 const stageThreeDirectory = `${archiveDirectory}stage-3-connected-archive/`;
 const filmsUrl = `${stageThreeDirectory}films.json`;
+const searchRelatedLimit = 10;
 const filmGrid = document.querySelector("[data-film-grid]");
 const filmStatus = document.querySelector("[data-film-status]");
 const filmDetail = document.querySelector("[data-film-detail]");
@@ -40,7 +41,7 @@ async function loadFilms() {
         showFilmList(filmsWithArtwork);
         break;
       case "search":
-        showSearchResults(filmsWithArtwork);
+        await showSearchResults(filmsWithArtwork);
         break;
       case "related":
         await showRelatedFilms(films, filmsWithArtwork);
@@ -169,9 +170,17 @@ function showFilmList(films) {
   setFilmCount(`${films.length} films with artwork`);
 }
 
-function showSearchResults(films) {
+async function showSearchResults(films) {
   const searchInput = document.querySelector("#film-search");
-  const query = new URLSearchParams(window.location.search).get("q")
+  const searchHeading = document.querySelector("[data-search-heading]");
+  const searchGroups = document.querySelector("[data-search-groups]");
+  const emptyState = document.querySelector("[data-search-empty]");
+  const emptyMessage = document.querySelector("[data-search-empty-message]");
+  const exactCount = document.querySelector("[data-exact-count]");
+  const relatedCount = document.querySelector("[data-related-count]");
+  const relatedGrid = document.querySelector("[data-related-results]");
+  const relatedEmpty = document.querySelector("[data-related-empty]");
+  const query = new URLSearchParams(window.location.search).get("q")?.trim()
     ?? searchInput?.value.trim()
     ?? "";
   const normalizedQuery = query.toLocaleLowerCase();
@@ -180,38 +189,54 @@ function showSearchResults(films) {
     searchInput.value = query;
   }
 
-  const results = normalizedQuery
-    ? films.filter(film => getSearchableText(film).includes(normalizedQuery))
+  if (searchHeading) {
+    searchHeading.textContent = query
+      ? `Results for "${query}"`
+      : "Search the archive";
+  }
+
+  const exactMatches = normalizedQuery
+    ? films.filter(film => film.title.toLocaleLowerCase().includes(normalizedQuery))
     : [];
 
-  renderCards(results);
-  setFilmCount(`${results.length} results`);
-
-  if (results.length === 0) {
-    filmStatus.textContent = normalizedQuery
-      ? `No films found for “${query}”. Try another search.`
-      : "Enter a search term to find films.";
-    filmStatus.hidden = false;
+  if (exactMatches.length === 0) {
+    searchGroups.hidden = true;
+    emptyState.hidden = false;
+    emptyMessage.textContent = query
+      ? `No exact title matches for "${query}". Did you mean to browse the full Films catalogue?`
+      : "Enter a film title above, or browse the full Films catalogue.";
+    setFilmCount(query ? "No title matches" : "Enter a film title");
+    renderCards([], "search");
+    relatedGrid.replaceChildren();
+    return;
   }
-}
 
-function getSearchableText(film) {
-  return [
-    film.title,
-    film.synopsis,
-    film.form,
-    film.genres,
-    film.themes,
-    film.techniques,
-    film.country,
-    film.filmingCountry,
-    film.storyLocation,
-    film.shootingFormat
-  ]
-    .flat()
-    .filter(Boolean)
-    .join(" ")
-    .toLocaleLowerCase();
+  const relationships = await loadRelationships();
+  const allRelatedFilms = findRelatedFilms(exactMatches, films, relationships);
+  const relatedFilms = allRelatedFilms.slice(0, searchRelatedLimit);
+  const relatedCards = relatedFilms.map(({ film, reasons }) => ({
+    film,
+    options: { context: "search", matchReasons: reasons.slice(0, 3) }
+  }));
+
+  searchGroups.hidden = false;
+  emptyState.hidden = true;
+  const exactCountLabel = `${exactMatches.length} exact ${exactMatches.length === 1
+    ? "match"
+    : "matches"}`;
+  const relatedCountLabel = allRelatedFilms.length > relatedFilms.length
+    ? `Showing ${relatedFilms.length} of ${allRelatedFilms.length} related films`
+    : `${allRelatedFilms.length} related ${allRelatedFilms.length === 1 ? "film" : "films"}`;
+  exactCount.textContent = exactCountLabel;
+  relatedCount.textContent = relatedCountLabel;
+  relatedEmpty.hidden = relatedFilms.length > 0;
+  renderCards(exactMatches, "search");
+  renderCards(relatedCards, "search", relatedGrid);
+  setFilmCount(`${exactCountLabel}; ${relatedCountLabel}`);
+
+  if (allRelatedFilms.length === 0) {
+    relatedEmpty.textContent = "No films share archive relationships with these title matches.";
+  }
 }
 
 async function showRelatedFilms(films, filmsWithArtwork) {
@@ -223,17 +248,7 @@ async function showRelatedFilms(films, filmsWithArtwork) {
   }
 
   const relationships = await loadRelationships();
-  const relatedFilms = filmsWithArtwork
-    .filter(film => film.id !== currentFilm.id)
-    .map(film => ({
-      film,
-      reasons: getMatchReasons(currentFilm, film, relationships)
-    }))
-    .filter(match => match.reasons.length > 0)
-    .sort((first, second) => {
-      return second.reasons.length - first.reasons.length
-        || (second.film.published || "").localeCompare(first.film.published || "");
-    })
+  const relatedFilms = findRelatedFilms([currentFilm], filmsWithArtwork, relationships)
     .slice(0, 3);
 
   const cards = relatedFilms.map(({ film, reasons }) => ({
@@ -246,6 +261,36 @@ async function showRelatedFilms(films, filmsWithArtwork) {
     filmStatus.textContent = "No related films with poster artwork were found.";
     filmStatus.hidden = false;
   }
+}
+
+function findRelatedFilms(sourceFilms, candidates, relationships) {
+  const sourceIds = new Set(sourceFilms.map(film => film.id));
+
+  return candidates
+    .filter(candidate => !sourceIds.has(candidate.id))
+    .map(film => {
+      const reasons = new Set();
+      let score = 0;
+
+      sourceFilms.forEach(source => {
+        const sourceReasons = getMatchReasons(source, film, relationships);
+        score += sourceReasons.length;
+        sourceReasons.forEach(reason => reasons.add(reason));
+      });
+
+      return {
+        film,
+        score,
+        reasons: [...reasons].sort((first, second) => {
+          return getReasonPriority(first) - getReasonPriority(second);
+        })
+      };
+    })
+    .filter(match => match.score > 0)
+    .sort((first, second) => {
+      return second.score - first.score
+        || (second.film.published || "").localeCompare(first.film.published || "");
+    });
 }
 
 async function loadRelationships() {
@@ -361,7 +406,7 @@ function humanize(value) {
   return value.replace(/([a-z])([A-Z])/g, "$1 $2").toLocaleLowerCase();
 }
 
-function renderCards(filmsOrCards, context = "default") {
+function renderCards(filmsOrCards, context = "default", targetGrid = filmGrid) {
   const fragment = document.createDocumentFragment();
 
   filmsOrCards.forEach(item => {
@@ -370,7 +415,7 @@ function renderCards(filmsOrCards, context = "default") {
     fragment.appendChild(createFilmCard(film, options));
   });
 
-  filmGrid.replaceChildren(fragment);
+  targetGrid.replaceChildren(fragment);
 }
 
 function setFilmCount(message) {

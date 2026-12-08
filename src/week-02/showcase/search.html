@@ -20,22 +20,44 @@
 
   <main>
     <section class="film-collection" aria-labelledby="page-title">
+      <nav class="breadcrumbs" aria-label="Breadcrumb">
+        <ol>
+          <li><a href="index.html">Home</a></li>
+          <li aria-current="page">Search</li>
+        </ol>
+      </nav>
       <p class="page-eyebrow">FIND A FILM</p>
-      <h1 id="page-title">Search the archive</h1>
+      <h1 id="page-title" data-search-heading>Search the archive</h1>
 
       <form class="search-form" action="search.html" method="get">
-        <label for="film-search">Search by name, title, genre or topic</label>
+        <label for="film-search">Search by film title</label>
         <div class="search-controls">
-          <input id="film-search" name="q" type="search" value="place" placeholder="Try a title or topic">
+          <input id="film-search" name="q" type="search" placeholder="Try a film title">
           <button type="submit">Search</button>
         </div>
       </form>
 
       <section class="search-results" aria-labelledby="results-title">
         <h2 id="results-title">Search results</h2>
-        <p class="archive-count" data-film-count aria-live="polite">Loading results...</p>
+        <p class="archive-count" data-film-count aria-live="polite">Enter a film title</p>
         <p class="collection-status" data-film-status role="status">Searching films...</p>
-        <div class="film-grid" data-film-grid data-film-view="search"></div>
+        <div class="search-empty-state" data-search-empty>
+          <p data-search-empty-message>Enter a film title above, or browse the full Films catalogue.</p>
+          <a class="browse-films-link" href="films.html">Browse all films</a>
+        </div>
+        <div class="search-result-groups" data-search-groups hidden>
+          <section class="search-match-group" aria-labelledby="exact-title">
+            <h3 id="exact-title">Exact matches</h3>
+            <p class="search-match-count" data-exact-count></p>
+            <div class="film-grid" data-film-grid data-film-view="search"></div>
+          </section>
+          <section class="search-match-group" aria-labelledby="related-title">
+            <h3 id="related-title">Close / related names</h3>
+            <p class="search-match-count" data-related-count></p>
+            <p class="search-related-empty" data-related-empty role="status" hidden></p>
+            <div class="film-grid" data-related-results></div>
+          </section>
+        </div>
       </section>
     </section>
   </main>

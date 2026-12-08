@@ -7,7 +7,7 @@ export function createFilmCard(film, options = {}) {
     ? "film-card arrival-card"
     : "film-card";
 
-  const hasDetailsLink = context === "arrival" || context === "archive";
+  const hasDetailsLink = ["arrival", "archive", "search"].includes(context);
   const content = hasDetailsLink
     ? document.createElement("a")
     : card;

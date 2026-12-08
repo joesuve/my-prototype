@@ -11,10 +11,16 @@ detail page without an ID continues to show The Quiet Cartographer.
 The Films page has a Home › Films breadcrumb, genre filters, and catalogue
 cards that link to the selected film's detail page.
 
-Both pages load Stage 3 film data from
+The Search page groups title matches separately from films related through
+Stage 3 archive taxonomy and relationships. It shows up to ten related films
+and reports the total number of related matches. Both groups link to the
+selected film's detail page, and the empty state links to the Films catalogue.
+
+The homepage, Films, Search, and Film Detail pages load Stage 3 film data from
 `datasets/fictional-film-archive/stage-3-connected-archive/films.json` using
 `js/archive-pages.js`. Film cards are rendered by the shared
-`js/film-card.js` component on the Films, Search, and Film Detail pages.
+`js/film-card.js` component on the homepage, Films, Search, and Film Detail
+pages.
 
 The related-films rail uses shared taxonomy terms, credits, companies, and
 festival or award honours from Stage 3. Run the site through a local web server
