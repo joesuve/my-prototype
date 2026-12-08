@@ -24,7 +24,13 @@
       data-film-detail
       data-film-id="film-001"
       aria-labelledby="page-title">
-      <a class="back-link" href="films.html">← Back to films</a>
+      <nav class="breadcrumbs" aria-label="Breadcrumb">
+        <ol>
+          <li><a href="index.html">Home</a></li>
+          <li><a href="films.html">Films</a></li>
+          <li data-film-breadcrumb aria-current="page">The Quiet Cartographer</li>
+        </ol>
+      </nav>
       <p class="collection-status" data-detail-status role="status">Loading film details...</p>
       <div class="film-detail-layout">
         <img class="film-detail-poster" data-film-poster alt="">
@@ -50,6 +56,14 @@
               <dd data-film-runtime></dd>
             </div>
           </dl>
+          <section class="film-topics" aria-labelledby="topics-title">
+            <h2 id="topics-title">Topics</h2>
+            <ul class="film-topic-list" data-film-topics></ul>
+          </section>
+          <div class="film-watch">
+            <button class="watch-button" data-watch-button type="button">Watch film</button>
+            <p class="watched-indicator film-watch-status" data-watch-indicator aria-live="polite" hidden></p>
+          </div>
         </div>
       </div>
     </article>

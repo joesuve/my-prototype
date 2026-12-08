@@ -25,4 +25,5 @@ pages.
 The related-films rail uses shared taxonomy terms, credits, companies, and
 festival or award honours from Stage 3. Run the site through a local web server
 so the browser can fetch the JSON and poster images. Persistent watched-state
-integration is handled by the Film Detail issue.
+is stored in browser local storage. Each watch is retained, and the latest
+watch appears on the film detail page and as an indicator in the Films catalogue.

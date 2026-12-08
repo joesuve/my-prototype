@@ -3,6 +3,7 @@ import { createFilmCard, formatRuntime } from "./film-card.js";
 const archiveDirectory = "../../../datasets/fictional-film-archive/";
 const stageThreeDirectory = `${archiveDirectory}stage-3-connected-archive/`;
 const filmsUrl = `${stageThreeDirectory}films.json`;
+const watchHistoryKey = "short-film-archive-watch-history";
 const searchRelatedLimit = 10;
 const filmGrid = document.querySelector("[data-film-grid]");
 const filmStatus = document.querySelector("[data-film-status]");
@@ -21,8 +22,10 @@ async function loadFilms() {
     filmStatus.hidden = true;
 
     const films = await loadArray(filmsUrl, "film archive");
+    const relationships = filmDetail ? await loadRelationships() : null;
+
     if (filmDetail) {
-      const currentFilm = showFilmDetails(films);
+      const currentFilm = showFilmDetails(films, relationships);
       filmGrid.dataset.filmId = currentFilm.id;
       detailsLoaded = true;
     }
@@ -44,7 +47,7 @@ async function loadFilms() {
         await showSearchResults(filmsWithArtwork);
         break;
       case "related":
-        await showRelatedFilms(films, filmsWithArtwork);
+        showRelatedFilms(films, filmsWithArtwork, relationships);
         break;
       default:
         throw new Error("This page has an unknown film view.");
@@ -87,7 +90,7 @@ function showArrivals(films) {
   }
 }
 
-function showFilmDetails(films) {
+function showFilmDetails(films, relationships) {
   const filmId = new URLSearchParams(window.location.search).get("filmId")
     || filmDetail.dataset.filmId;
   const film = films.find(record => record.id === filmId);
@@ -101,6 +104,7 @@ function showFilmDetails(films) {
   }
 
   document.title = `${film.title} | Short Film Archive`;
+  filmDetail.querySelector("[data-film-breadcrumb]").textContent = film.title;
   filmDetail.querySelector("[data-film-title]").textContent = film.title;
   filmDetail.querySelector("[data-film-eyebrow]").textContent = [
     film.year,
@@ -126,7 +130,135 @@ function showFilmDetails(films) {
     detailStatus.hidden = true;
   }
 
+  renderFilmTopics(film, relationships);
+  setupWatchHistory(film);
+
   return film;
+}
+
+function renderFilmTopics(film, relationships) {
+  const topicList = filmDetail.querySelector("[data-film-topics]");
+  const topics = (relationships.taxonomyByFilm.get(film.id) || [])
+    .filter(item => item.taxonomy === "theme");
+
+  topicList.replaceChildren();
+
+  if (topics.length === 0) {
+    const emptyMessage = document.createElement("li");
+    emptyMessage.textContent = "No topics listed.";
+    topicList.appendChild(emptyMessage);
+    return;
+  }
+
+  topics.forEach(topic => {
+    const tag = document.createElement("li");
+    tag.textContent = topic.term;
+    topicList.appendChild(tag);
+  });
+}
+
+function setupWatchHistory(film) {
+  const watchButton = filmDetail.querySelector("[data-watch-button]");
+  const watchIndicator = filmDetail.querySelector("[data-watch-indicator]");
+
+  function updateWatchState(history) {
+    const latestWatch = getLatestWatch(film.id, history);
+    watchButton.textContent = latestWatch ? "Watch again" : "Watch film";
+    watchIndicator.hidden = latestWatch === null;
+    watchIndicator.textContent = latestWatch
+      ? `Watched on ${formatWatchDate(latestWatch.watchedAt)}`
+      : "";
+  }
+
+  try {
+    updateWatchState(readWatchHistory());
+  } catch (error) {
+    watchButton.disabled = true;
+    showWatchHistoryError(`Unable to load watch history. ${error.message}`);
+  }
+
+  watchButton.addEventListener("click", () => {
+    try {
+      updateWatchState(recordWatch(film.id));
+    } catch (error) {
+      showWatchHistoryError(`Unable to save watch history. ${error.message}`);
+    }
+  });
+}
+
+function showWatchHistoryError(message) {
+  if (detailStatus) {
+    detailStatus.textContent = message;
+    detailStatus.hidden = false;
+  }
+}
+
+function readWatchHistory() {
+  let savedHistory;
+
+  try {
+    savedHistory = window.localStorage.getItem(watchHistoryKey);
+  } catch (error) {
+    throw new Error(`Browser storage is unavailable. ${error.message}`);
+  }
+
+  if (savedHistory === null) {
+    return [];
+  }
+
+  let history;
+
+  try {
+    history = JSON.parse(savedHistory);
+  } catch {
+    throw new Error("Saved watch history is not valid JSON.");
+  }
+
+  const hasInvalidRecord = !Array.isArray(history) || history.some(record => {
+    return !record
+      || typeof record.filmId !== "string"
+      || record.filmId.length === 0
+      || typeof record.watchedAt !== "string"
+      || Number.isNaN(Date.parse(record.watchedAt));
+  });
+
+  if (hasInvalidRecord) {
+    throw new Error("Saved watch history has an unexpected format.");
+  }
+
+  return history;
+}
+
+function recordWatch(filmId) {
+  const history = readWatchHistory();
+  history.push({ filmId, watchedAt: new Date().toISOString() });
+
+  try {
+    window.localStorage.setItem(watchHistoryKey, JSON.stringify(history));
+  } catch (error) {
+    throw new Error(`Browser storage is unavailable. ${error.message}`);
+  }
+
+  return history;
+}
+
+function getLatestWatch(filmId, history) {
+  let latestWatch = null;
+
+  history.forEach(record => {
+    if (record.filmId === filmId) {
+      latestWatch = record;
+    }
+  });
+
+  return latestWatch;
+}
+
+function formatWatchDate(watchedAt) {
+  return new Intl.DateTimeFormat("en", {
+    dateStyle: "medium",
+    timeStyle: "short"
+  }).format(new Date(watchedAt));
 }
 
 function showFilmList(films) {
@@ -136,6 +268,20 @@ function showFilmList(films) {
     throw new Error("The Films page is missing its genre filters.");
   }
 
+  const watchedFilmIds = new Set(
+    readWatchHistory().map(record => record.filmId)
+  );
+  const renderArchiveCards = archiveFilms => {
+    const cards = archiveFilms.map(film => ({
+      film,
+      options: {
+        context: "archive",
+        watched: watchedFilmIds.has(film.id)
+      }
+    }));
+
+    renderCards(cards);
+  };
   const genres = [...new Set(films.flatMap(film => film.genres || []))]
     .sort((first, second) => first.localeCompare(second));
   const filterButtons = new Map();
@@ -156,7 +302,7 @@ function showFilmList(films) {
         ? films.filter(film => (film.genres || []).includes(genre))
         : films;
 
-      renderCards(filteredFilms, "archive");
+      renderArchiveCards(filteredFilms);
       setFilmCount(genre
         ? `${filteredFilms.length} ${genre} films`
         : `${films.length} films with artwork`);
@@ -166,7 +312,7 @@ function showFilmList(films) {
     filterContainer.appendChild(button);
   });
 
-  renderCards(films, "archive");
+  renderArchiveCards(films);
   setFilmCount(`${films.length} films with artwork`);
 }
 
@@ -239,7 +385,7 @@ async function showSearchResults(films) {
   }
 }
 
-async function showRelatedFilms(films, filmsWithArtwork) {
+function showRelatedFilms(films, filmsWithArtwork, relationships) {
   const currentFilmId = filmGrid.dataset.filmId;
   const currentFilm = films.find(film => film.id === currentFilmId);
 
@@ -247,7 +393,6 @@ async function showRelatedFilms(films, filmsWithArtwork) {
     throw new Error("The film for this related-films rail was not found.");
   }
 
-  const relationships = await loadRelationships();
   const relatedFilms = findRelatedFilms([currentFilm], filmsWithArtwork, relationships)
     .slice(0, 3);
 
