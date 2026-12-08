@@ -316,6 +316,7 @@ main {
 }
 
 .film-card-link .watched-indicator {
+  align-self: flex-start;
   margin-top: auto;
 }
 
