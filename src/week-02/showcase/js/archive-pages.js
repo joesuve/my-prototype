@@ -376,9 +376,23 @@ async function showSearchResults(films) {
   const relationships = await loadRelationships();
   const allRelatedFilms = findRelatedFilms(exactMatches, films, relationships);
   const relatedFilms = allRelatedFilms.slice(0, searchRelatedLimit);
+  const watchedFilmIds = new Set(
+    readWatchHistory().map(record => record.filmId)
+  );
+  const exactCards = exactMatches.map(film => ({
+    film,
+    options: {
+      context: "search",
+      watched: watchedFilmIds.has(film.id)
+    }
+  }));
   const relatedCards = relatedFilms.map(({ film, reasons }) => ({
     film,
-    options: { context: "search", matchReasons: reasons.slice(0, 3) }
+    options: {
+      context: "search",
+      matchReasons: reasons.slice(0, 3),
+      watched: watchedFilmIds.has(film.id)
+    }
   }));
 
   searchGroups.hidden = false;
@@ -392,7 +406,7 @@ async function showSearchResults(films) {
   exactCount.textContent = exactCountLabel;
   relatedCount.textContent = relatedCountLabel;
   relatedEmpty.hidden = relatedFilms.length > 0;
-  renderCards(exactMatches, "search");
+  renderCards(exactCards, "search");
   renderCards(relatedCards, "search", relatedGrid);
   setFilmCount(`${exactCountLabel}; ${relatedCountLabel}`);
 
