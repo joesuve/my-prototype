@@ -123,11 +123,6 @@ main {
   gap: 22px;
 }
 
-.film-grid--related {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 22px;
-}
-
 .film-card {
   border: 1px solid var(--line);
   background: var(--surface);
@@ -623,10 +618,6 @@ main {
   .film-grid--archive {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-
-  .film-grid--related {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 @media (max-width: 650px) {
@@ -661,10 +652,6 @@ main {
   .film-grid--archive {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 14px;
-  }
-
-  .film-grid--related {
-    grid-template-columns: 1fr;
   }
 
   .arrival-grid {

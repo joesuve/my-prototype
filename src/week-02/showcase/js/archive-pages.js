@@ -395,10 +395,17 @@ function showRelatedFilms(films, filmsWithArtwork, relationships) {
 
   const relatedFilms = findRelatedFilms([currentFilm], filmsWithArtwork, relationships)
     .slice(0, 3);
+  const watchedFilmIds = new Set(
+    readWatchHistory().map(record => record.filmId)
+  );
 
   const cards = relatedFilms.map(({ film, reasons }) => ({
     film,
-    options: { context: "related", matchReasons: reasons.slice(0, 3) }
+    options: {
+      context: "related",
+      matchReasons: reasons.slice(0, 3),
+      watched: watchedFilmIds.has(film.id)
+    }
   }));
   renderCards(cards);
 
