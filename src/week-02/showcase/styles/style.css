@@ -368,6 +368,10 @@ main {
   text-transform: uppercase;
 }
 
+.watched-indicator[hidden] {
+  display: none;
+}
+
 .related-section {
   width: min(var(--page-width), calc(100% - 48px));
   margin: 0 auto;
