@@ -130,6 +130,11 @@ main {
   transition: transform 160ms ease, box-shadow 160ms ease;
 }
 
+.film-card:not(.arrival-card) {
+  display: flex;
+  flex-direction: column;
+}
+
 .film-card:hover {
   transform: translateY(-2px);
   box-shadow: 0 5px 16px rgba(25, 25, 25, 0.12);
@@ -284,7 +289,9 @@ main {
 }
 
 .film-card-link {
-  display: block;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
   color: inherit;
   text-decoration: none;
 }
@@ -300,6 +307,16 @@ main {
 
 .film-copy {
   padding: 18px;
+}
+
+.film-card-link .film-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.film-card-link .watched-indicator {
+  margin-top: auto;
 }
 
 .film-copy h2,
