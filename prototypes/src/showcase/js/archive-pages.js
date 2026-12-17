@@ -4,7 +4,7 @@ import {
   placeholderPosterUrl
 } from "./film-card.js";
 
-const archiveDirectory = "../../../datasets/fictional-film-archive/";
+const archiveDirectory = "../../datasets/fictional-film-archive/";
 const stageThreeDirectory = `${archiveDirectory}stage-3-connected-archive/`;
 const filmsUrl = `${stageThreeDirectory}films.json`;
 const watchHistoryKey = "short-film-archive-watch-history";

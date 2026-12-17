@@ -1,4 +1,4 @@
-const posterDirectory = "../../../datasets/fictional-film-archive/";
+const posterDirectory = "../../datasets/fictional-film-archive/";
 export const placeholderPosterUrl = "placeholder-poster.svg";
 
 export function createFilmCard(film, options = {}) {
